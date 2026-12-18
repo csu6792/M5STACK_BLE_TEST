@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>M5 番茄鐘</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #1a1d24;
+      --text: #e8eaed;
+      --muted: #9aa0a6;
+      --accent: #4fc3f7;
+      --focus: #ef5350;
+      --break: #66bb6a;
+      --btn: #2a2f3a;
+      --btn-hover: #363c4a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 400px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    /* 連線區 */
+    .connect-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    #btnConnect {
+      flex: 1;
+      background: var(--accent);
+      color: #0f1115;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    #btnConnect:active { opacity: 0.85; }
+
+    #status {
+      font-size: 13px;
+      color: var(--muted);
+      min-width: 90px;
+      text-align: right;
+    }
+    #status.connected { color: var(--accent); }
+
+    /* 時鐘 */
+    .clock-wrap {
+      text-align: center;
+      margin: 12px 0 28px;
+    }
+
+    #mode {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+      color: var(--focus);
+    }
+    #mode.break { color: var(--break); }
+
+    #clock {
+      font-size: 64px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 2px;
+      line-height: 1.1;
+    }
+
+    #runState {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* 控制按鈕 */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .controls button {
+      background: var(--btn);
+      color: var(--text);
+      border: none;
+      border-radius: 14px;
+      padding: 16px 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .controls button:active {
+      background: var(--btn-hover);
+    }
+
+    .controls button.primary {
+      background: var(--focus);
+      color: white;
+    }
+    .controls button.primary.break {
+      background: var(--break);
+    }
+
+    /* 設定區 */
+    .settings {
+      background: rgba(255,255,255,0.03);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .settings-title {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .settings-row label {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .settings-row input {
+      width: 100%;
+      background: var(--btn);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px;
+      color: var(--text);
+      font-size: 16px;
+      text-align: center;
+      outline: none;
+    }
+    .settings-row input:focus {
+      border-color: var(--accent);
+    }
+
+    #btnApply {
+      background: var(--accent);
+      color: #0f1115;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #btnApply:active { opacity: 0.85; }
+
+    .hint {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>M5Stack 番茄鐘</h1>
+
+    <div class="card">
+      <!-- 連線 -->
+      <div class="connect-area">
+        <button id="btnConnect">連線 BLE</button>
+        <div id="status">未連線</div>
+      </div>
+
+      <!-- 時鐘 -->
+      <div class="clock-wrap">
+        <div id="mode">FOCUS</div>
+        <div id="clock">25:00</div>
+        <div id="runState">暫停中</div>
+      </div>
+
+      <!-- 控制按鈕 -->
+      <div class="controls">
+        <button class="primary" id="btnStart" onclick="sendCmd('START')">開始</button>
+        <button onclick="sendCmd('PAUSE')">暫停</button>
+        <button onclick="sendCmd('RESET')">重設</button>
+      </div>
+
+      <!-- 時間設定 -->
+      <div class="settings">
+        <div class="settings-title">時間設定（分鐘）</div>
+        <div class="settings-row">
+          <label>
+            專注
+            <input id="focusMin" type="number" value="25" min="1" max="120">
+          </label>
+          <label>
+            休息
+            <input id="breakMin" type="number" value="5" min="1" max="60">
+          </label>
+          <button id="btnApply" onclick="applySet()">套用</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">請使用支援 Web Bluetooth 的瀏覽器<br>（Chrome / Edge 手機或電腦）</p>
+  </div>
+
+  <script>
+    const SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+    const RX_UUID      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+    const TX_UUID      = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+    let rxChar = null;
+    let isBreak = false;
+
+    function fmt(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    async function sendCmd(cmd) {
+      if (!rxChar) {
+        alert('請先連線 BLE');
+        return;
+      }
+      try {
+        await rxChar.writeValue(new TextEncoder().encode(cmd));
+      } catch (e) {
+        alert('傳送失敗：' + e.message);
+      }
+    }
+
+    async function applySet() {
+      const f = Number(document.getElementById('focusMin').value) || 25;
+      const b = Number(document.getElementById('breakMin').value) || 5;
+      await sendCmd(`SET:${f},${b}`);
+    }
+
+    function updateUI(mode, sec, run) {
+      const modeEl = document.getElementById('mode');
+      const clockEl = document.getElementById('clock');
+      const runEl = document.getElementById('runState');
+      const startBtn = document.getElementById('btnStart');
+
+      isBreak = (mode === 'BREAK');
+      modeEl.textContent = mode;
+      modeEl.className = isBreak ? 'break' : '';
+      clockEl.textContent = fmt(sec);
+      runEl.textContent = run === 'RUNNING' ? '進行中' : '暫停中';
+
+      startBtn.className = 'primary' + (isBreak ? ' break' : '');
+    }
+
+    document.getElementById('btnConnect').addEventListener('click', async () => {
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: 'M5-Pomo' }],
+          optionalServices: [SERVICE_UUID]
+        });
+
+        const server = await device.gatt.connect();
+        const svc = await server.getPrimaryService(SERVICE_UUID);
+        rxChar = await svc.getCharacteristic(RX_UUID);
+        const txChar = await svc.getCharacteristic(TX_UUID);
+
+        await txChar.startNotifications();
+        txChar.addEventListener('characteristicvaluechanged', (e) => {
+          const msg = new TextDecoder().decode(e.target.value);
+          // 格式：STATE:FOCUS:1500:RUNNING
+          const parts = msg.split(':');
+          if (parts[0] === 'STATE') {
+            updateUI(parts[1], Number(parts[2] || 0), parts[3]);
+          }
+        });
+
+        const statusEl = document.getElementById('status');
+        statusEl.textContent = '已連線';
+        statusEl.classList.add('connected');
+
+        // 斷線處理
+        device.addEventListener('gattserverdisconnected', () => {
+          rxChar = null;
+          statusEl.textContent = '已斷線';
+          statusEl.classList.remove('connected');
+        });
+
+      } catch (err) {
+        alert('連線失敗：' + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
